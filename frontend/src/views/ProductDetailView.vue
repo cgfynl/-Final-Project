@@ -1,6 +1,6 @@
 <template>
   <div v-if="product" class="panel" style="display:grid; grid-template-columns: minmax(260px, 420px) 1fr; gap: 28px;">
-    <img class="detail-image" :src="product.imageUrl" :alt="product.name" />
+    <img class="detail-image" :src="product.imageUrl || fallbackImage" :alt="product.name" @error="onImageError" />
     <div>
       <h1>{{ product.name }}</h1>
       <p class="muted">{{ product.description }}</p>
@@ -19,6 +19,7 @@ import { ElMessage } from 'element-plus'
 import { http } from '../api/http'
 import { useAuthStore } from '../stores/auth'
 import { useCartStore } from '../stores/cart'
+import { fallbackImage, onImageError } from '../utils/image'
 
 const route = useRoute()
 const router = useRouter()

@@ -18,7 +18,7 @@
     </div>
     <div class="product-grid">
       <article v-for="product in products" :key="product.id" class="product-card">
-        <img :src="product.imageUrl" :alt="product.name" />
+        <img :src="product.imageUrl || fallbackImage" :alt="product.name" @error="onImageError" />
         <div class="product-body">
           <p class="product-name">{{ product.name }}</p>
           <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -44,6 +44,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { http } from '../api/http'
+import { fallbackImage, onImageError } from '../utils/image'
 
 defineProps<{ compact?: boolean }>()
 

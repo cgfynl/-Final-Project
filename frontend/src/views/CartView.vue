@@ -9,7 +9,7 @@
       <el-table-column label="商品">
         <template #default="{ row }">
           <div style="display:flex; align-items:center; gap:12px;">
-            <img :src="row.imageUrl" style="width:64px; height:48px; object-fit:cover; border-radius:6px;" />
+            <img :src="row.imageUrl || fallbackImage" style="width:64px; height:48px; object-fit:cover; border-radius:6px;" @error="onImageError" />
             <span>{{ row.productName }}</span>
           </div>
         </template>
@@ -39,6 +39,7 @@ import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { http } from '../api/http'
 import { useCartStore } from '../stores/cart'
+import { fallbackImage, onImageError } from '../utils/image'
 
 const cart = useCartStore()
 const router = useRouter()

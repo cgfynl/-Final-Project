@@ -1,7 +1,7 @@
 <template>
   <el-container class="app-shell">
     <el-header class="topbar">
-      <RouterLink class="brand" to="/">FinallyHome Mall</RouterLink>
+      <RouterLink class="brand" to="/">OneStop Box</RouterLink>
       <nav class="nav">
         <RouterLink to="/products">商品</RouterLink>
         <RouterLink to="/cart">购物车</RouterLink>
