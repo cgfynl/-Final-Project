@@ -57,6 +57,22 @@ public class AuthService {
         return toView(user);
     }
 
+    @org.springframework.transaction.annotation.Transactional
+    public UserView updateProfile(Long userId, com.finallyhome.mall.dto.AuthDtos.ProfileUpdateRequest request) {
+        User user = userMapper.selectById(userId);
+        if (user == null) {
+            throw new IllegalArgumentException("用户不存在");
+        }
+        if (request.nickname() != null && !request.nickname().isBlank()) {
+            user.nickname = request.nickname();
+        }
+        if (request.password() != null && !request.password().isBlank()) {
+            user.password = passwordEncoder.encode(request.password());
+        }
+        userMapper.updateById(user);
+        return toView(user);
+    }
+
     public UserView toView(User user) {
         return new UserView(user.id, user.username, user.nickname, user.role, user.status);
     }

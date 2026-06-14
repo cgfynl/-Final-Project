@@ -37,4 +37,9 @@ public class AuthController {
     public ApiResponse<UserView> me() {
         return ApiResponse.ok(authService.currentUser(SecurityUtils.currentUserId()));
     }
+
+    @org.springframework.web.bind.annotation.PutMapping("/profile")
+    public ApiResponse<UserView> updateProfile(@RequestBody com.finallyhome.mall.dto.AuthDtos.ProfileUpdateRequest request) {
+        return ApiResponse.ok(authService.updateProfile(SecurityUtils.currentUserId(), request));
+    }
 }

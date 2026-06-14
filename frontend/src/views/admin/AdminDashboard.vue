@@ -3,7 +3,7 @@
     <div class="dashboard-hero">
       <div>
         <p class="eyebrow">管理工作台</p>
-        <h1>OneStop Box 后台概览</h1>
+        <h1>归家商城后台概览</h1>
         <p class="summary">集中查看商品上架、用户状态和订单支付情况，快速进入常用管理功能。</p>
       </div>
       <el-button type="primary" size="large" @click="$router.push('/admin/products')">管理商品</el-button>

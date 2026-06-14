@@ -26,6 +26,11 @@ export const useCartStore = defineStore('cart', {
       const data = await http.delete<any, { items: any[]; totalAmount: number }>('/cart', { params: { productId } })
       this.items = data.items
       this.totalAmount = data.totalAmount
+    },
+    async clear() {
+      await http.delete('/cart/clear')
+      this.items = []
+      this.totalAmount = 0
     }
   }
 })

@@ -6,6 +6,9 @@ import ProductListView from '../views/ProductListView.vue'
 import ProductDetailView from '../views/ProductDetailView.vue'
 import CartView from '../views/CartView.vue'
 import OrdersView from '../views/OrdersView.vue'
+import ProfileView from '../views/ProfileView.vue'
+import ConfirmOrderView from '../views/ConfirmOrderView.vue'
+import RefundApplyView from '../views/RefundApplyView.vue'
 import AdminLayout from '../views/admin/AdminLayout.vue'
 import AdminDashboard from '../views/admin/AdminDashboard.vue'
 import AdminProducts from '../views/admin/AdminProducts.vue'
@@ -22,6 +25,9 @@ const router = createRouter({
     { path: '/products/:id', component: ProductDetailView },
     { path: '/cart', component: CartView, meta: { requiresAuth: true } },
     { path: '/orders', component: OrdersView, meta: { requiresAuth: true } },
+    { path: '/profile', component: ProfileView, meta: { requiresAuth: true } },
+    { path: '/confirm-order', component: ConfirmOrderView, meta: { requiresAuth: true } },
+    { path: '/orders/:id/refund', component: RefundApplyView, meta: { requiresAuth: true } },
     {
       path: '/admin',
       component: AdminLayout,

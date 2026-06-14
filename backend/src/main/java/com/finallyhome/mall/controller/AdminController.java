@@ -91,4 +91,20 @@ public class AdminController {
     public ApiResponse<List<OrderView>> orders() {
         return ApiResponse.ok(orderService.listAll());
     }
+
+    @PostMapping("/orders/{id}/ship")
+    public ApiResponse<OrderView> shipOrder(@PathVariable Long id) {
+        return ApiResponse.ok(orderService.ship(id));
+    }
+
+    @PostMapping("/orders/{id}/refund/approve")
+    public ApiResponse<OrderView> approveRefund(@PathVariable Long id) {
+        return ApiResponse.ok(orderService.approveRefund(id));
+    }
+
+    @PostMapping("/orders/{id}/refund/reject")
+    public ApiResponse<OrderView> rejectRefund(@PathVariable Long id, @RequestBody(required = false) com.finallyhome.mall.dto.MallDtos.RefundAuditRequest request) {
+        String reason = request == null ? null : request.rejectReason();
+        return ApiResponse.ok(orderService.rejectRefund(id, reason));
+    }
 }

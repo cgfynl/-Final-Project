@@ -34,7 +34,7 @@ public class CartService {
             }
             BigDecimal subtotal = product.price.multiply(BigDecimal.valueOf(item.quantity));
             total = total.add(subtotal);
-            lines.add(new CartLine(item.id, product.id, product.name, product.imageUrl, product.price, item.quantity, subtotal));
+            lines.add(new CartLine(item.id, product.id, product.name, product.imageUrl, product.price, item.quantity, subtotal, product.stock, product.status));
         }
         return new CartView(lines, total);
     }

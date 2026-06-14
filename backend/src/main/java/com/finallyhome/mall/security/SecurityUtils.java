@@ -13,4 +13,12 @@ public final class SecurityUtils {
         }
         return Long.valueOf(authentication.getName());
     }
+
+    public static Long currentUserIdOrNull() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || authentication.getName() == null || "anonymousUser".equals(authentication.getName())) {
+            return null;
+        }
+        return Long.valueOf(authentication.getName());
+    }
 }

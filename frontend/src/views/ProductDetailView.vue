@@ -1,132 +1,251 @@
 <template>
-  <section v-loading="loading" class="detail-page">
+  <section v-loading="loading" class="detail-page-container">
+    <!-- 1. 面包屑与返回 -->
     <div class="detail-back">
-      <el-button :icon="ArrowLeft" text @click="router.back()">返回</el-button>
+      <el-button :icon="ArrowLeft" text @click="router.back()">返回前页</el-button>
       <el-breadcrumb separator="/">
         <el-breadcrumb-item :to="{ path: '/' }">首页</el-breadcrumb-item>
-        <el-breadcrumb-item :to="{ path: '/products' }">商品</el-breadcrumb-item>
+        <el-breadcrumb-item :to="{ path: '/products' }">商品列表</el-breadcrumb-item>
         <el-breadcrumb-item>{{ product?.name || '商品详情' }}</el-breadcrumb-item>
       </el-breadcrumb>
     </div>
 
+    <!-- 商品不存在 -->
     <el-empty v-if="!loading && !product" description="商品不存在或已下架" />
 
     <template v-if="product">
-      <section class="detail-hero">
-        <div class="detail-gallery">
-          <img class="detail-image" :src="product.imageUrl || fallbackImage" :alt="product.name" @error="onImageError" />
-          <div class="gallery-strip">
-            <button class="gallery-thumb is-active" type="button" aria-label="商品主图">
-              <img :src="product.imageUrl || fallbackImage" :alt="product.name" @error="onImageError" />
-            </button>
-            <div class="gallery-note">
-              <el-icon><CollectionTag /></el-icon>
-              <span>{{ categoryName }}</span>
-            </div>
+      <!-- 2. 主体展示区 -->
+      <section class="detail-hero-box">
+        <!-- 左侧正方形主图展示 (轮播图) -->
+        <div class="detail-gallery-area">
+          <el-carousel trigger="click" height="400px" indicator-position="outside" class="gallery-carousel">
+            <el-carousel-item v-for="(img, idx) in detailImages" :key="idx">
+              <img :src="img" :alt="product.name" class="carousel-img" @error="onImageError" />
+            </el-carousel-item>
+          </el-carousel>
+          <div class="gallery-bottom-strip">
+            <el-tag size="large" type="info" effect="plain" class="cat-badge">
+              🏷️ {{ categoryName }}
+            </el-tag>
+            <span class="view-count">🔥 {{ product.sales * 3 + 12 }}人正在看</span>
           </div>
         </div>
 
-        <div class="detail-summary">
-          <div class="summary-heading">
-            <el-tag :type="stockTagType" effect="light">{{ stockText }}</el-tag>
-            <el-tag effect="plain">销量 {{ product.sales }}</el-tag>
-          </div>
-
-          <h1>{{ product.name }}</h1>
-          <p class="summary-desc">{{ product.description || '精选商城好物，适合课堂演示与日常采购场景。' }}</p>
-
-          <div class="price-panel">
-            <span class="price-label">活动价</span>
-            <strong class="detail-price">{{ formatPrice(product.price) }}</strong>
-            <span class="price-extra">库存 {{ product.stock }} 件</span>
-          </div>
-
-          <div class="service-list" aria-label="商品服务">
-            <div v-for="item in services" :key="item.title" class="service-item">
-              <el-icon><component :is="item.icon" /></el-icon>
-              <div>
-                <strong>{{ item.title }}</strong>
-                <span>{{ item.desc }}</span>
+        <!-- 右侧商品核心数据与秒杀信息 -->
+        <div class="detail-summary-area">
+          <!-- 百亿补贴秒杀条 -->
+          <div class="flash-banner">
+            <div class="flash-title">
+              <span class="flash-icon">⚡</span>
+              <strong>百亿补贴 · 限时特惠</strong>
+            </div>
+            <div class="flash-time">
+              <span>距结束仅剩</span>
+              <div class="countdown-boxes">
+                <span class="time-box">{{ countdown.h }}</span>:
+                <span class="time-box">{{ countdown.m }}</span>:
+                <span class="time-box">{{ countdown.s }}</span>
               </div>
             </div>
           </div>
 
-          <div class="purchase-bar">
-            <span class="purchase-label">数量</span>
-            <el-input-number v-model="quantity" :min="1" :max="quantityMax" :disabled="isSoldOut" />
-            <el-button :icon="ShoppingCart" type="primary" size="large" :disabled="isSoldOut" :loading="adding" @click="addCart">
-              加入购物车
-            </el-button>
-            <el-button size="large" :disabled="isSoldOut" :loading="buying" @click="buyNow">立即购买</el-button>
-          </div>
+          <!-- 商品价格与基本说明 -->
+          <div class="summary-body">
+            <h1 class="prod-title">{{ product.name }}</h1>
+            <p class="prod-desc">{{ product.description || '精选商城优质好物，适合作为高品质生活或日常采购精选。' }}</p>
 
-          <div class="summary-metrics">
-            <div>
-              <span>配送</span>
-              <strong>48 小时内发货</strong>
+            <div class="price-panel-enhanced">
+              <div class="price-main-row">
+                <span class="price-type-tag">拼单价</span>
+                <strong class="price-large">{{ formatPrice(product.price) }}</strong>
+                <span class="price-original">单人价 {{ formatPrice(Number(product.price) * 1.15) }}</span>
+              </div>
+              <div class="price-meta-row">
+                <el-tag :type="stockTagType" effect="dark" size="small">{{ stockText }}</el-tag>
+                <span class="stock-num">全场包邮 · 剩余 {{ product.stock }} 件</span>
+              </div>
             </div>
-            <div>
-              <span>保障</span>
-              <strong>模拟支付演示</strong>
+
+            <div class="coupon-strip-detail">
+              <span class="coupon-strip-label">优惠</span>
+              <div class="coupon-strip-list">
+                <span v-for="coupon in coupons.slice(0, 3)" :key="coupon.id" class="coupon-pill">
+                  {{ coupon.name }}
+                </span>
+              </div>
+              <el-button type="danger" link size="small" @click="claimFirstCoupon">领券</el-button>
             </div>
-            <div>
-              <span>分类</span>
-              <strong>{{ categoryName }}</strong>
+
+            <!-- 真实拼单板块 -->
+            <div v-if="!isSoldOut" class="group-buy-section">
+              <div class="section-title-sm">
+                <span>👥 {{ groupDeals.length || 1 }} 个拼单正在进行，可直接参与</span>
+                <el-button type="danger" link size="small" @click="createGroupDeal">我要开团</el-button>
+              </div>
+              <div v-if="groupDeals.length === 0" class="group-buy-card">
+                <div class="group-buy-user">
+                  <div class="group-buy-avatar group-buy-avatar-text">团</div>
+                  <span class="user-nickname">还没有人在拼，快来当团长</span>
+                </div>
+                <div class="group-buy-action-area">
+                  <div class="group-buy-info">
+                    <p>2 人成团</p>
+                    <p class="time-remain">开团后 24 小时有效</p>
+                  </div>
+                  <el-button type="primary" size="small" round class="go-group-btn" @click="createGroupDeal">
+                    发起拼单
+                  </el-button>
+                </div>
+              </div>
+              <div v-for="group in groupDeals" :key="group.id" class="group-buy-card">
+                <div class="group-buy-user">
+                  <div class="group-buy-avatar group-buy-avatar-text">{{ group.leaderNickname.slice(0, 1) }}</div>
+                  <span class="user-nickname">{{ group.leaderNickname }} 的团</span>
+                </div>
+                <div class="group-buy-action-area">
+                  <div class="group-buy-info">
+                    <p>还差 <strong>{{ group.remainingPeople }}人</strong> 拼成</p>
+                    <p class="time-remain">剩 {{ formatGroupRemain(group.expireAt) }}</p>
+                  </div>
+                  <el-button
+                    type="primary"
+                    size="small"
+                    round
+                    class="go-group-btn"
+                    :disabled="group.joined"
+                    @click="joinGroupDeal(group)"
+                  >
+                    {{ group.joined ? '已参与' : '去拼单' }}
+                  </el-button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 服务承诺 -->
+            <div class="service-strip">
+              <span class="service-dot">✓ 7天无理由退换</span>
+              <span class="service-dot">✓ 48小时内发货</span>
+              <span class="service-dot">✓ 极速退款</span>
+              <span class="service-dot">✓ 退货包运费</span>
+            </div>
+
+            <!-- 购买控制栏 -->
+            <div class="action-split">
+              <button class="action-icon-btn" type="button" @click="handleToggleFavorite">
+                <el-icon :color="isFavorite ? '#e02e24' : '#606f7b'" size="20">
+                  <StarFilled v-if="isFavorite" />
+                  <Star v-else />
+                </el-icon>
+                <span>{{ isFavorite ? '已收藏' : '收藏' }}</span>
+              </button>
+              
+              <button class="action-icon-btn" type="button" @click="router.push('/cart')">
+                <el-icon size="20"><ShoppingCart /></el-icon>
+                <span>购物车</span>
+              </button>
+
+              <el-button
+                class="btn-buy-single"
+                :disabled="isSoldOut"
+                @click="openPurchaseDrawer(false)"
+              >
+                单独购买<br /><span style="font-size:12px; font-weight:normal;">{{ formatPrice(Number(product.price) * 1.15) }}</span>
+              </el-button>
+
+              <el-button
+                class="btn-buy-group"
+                :disabled="isSoldOut"
+                @click="openPurchaseDrawer(true)"
+              >
+                发起拼单<br /><span style="font-size:12px; font-weight:normal;">{{ formatPrice(product.price) }}</span>
+              </el-button>
             </div>
           </div>
         </div>
       </section>
 
-      <section class="detail-content">
-        <div class="detail-main">
-          <el-tabs v-model="activeTab" class="detail-tabs">
-            <el-tab-pane label="商品介绍" name="detail">
-              <div class="copy-block">
-                <h2>商品亮点</h2>
-                <p>{{ product.description || '该商品暂无详细说明，管理员可以在后台补充更完整的商品文案。' }}</p>
-                <ul class="feature-list">
-                  <li v-for="feature in features" :key="feature">
-                    <el-icon><Check /></el-icon>
-                    <span>{{ feature }}</span>
+      <!-- 3. 图文详情区 -->
+      <section class="detail-bottom-section">
+        <div class="detail-tabs-wrapper">
+          <el-tabs v-model="activeTab" type="border-card" class="pdd-tabs">
+            <el-tab-pane label="宝贝详情" name="desc">
+              <div class="宝贝详情-block">
+                <h3>💡 商品亮点设计</h3>
+                <ul class="highlight-list">
+                  <li v-for="(feat, idx) in features" :key="idx">
+                    <span class="dot">✦</span> {{ feat }}
                   </li>
                 </ul>
+
+                <h3 style="margin-top: 28px;">📷 宝贝细节大图</h3>
+                <div class="detail-graphic-list">
+                  <div v-for="(img, idx) in detailImages" :key="idx" class="graphic-img-wrap">
+                    <img :src="img" :alt="product.name" class="graphic-img" @error="onImageError" />
+                    <p class="img-caption">细节实拍展示 {{ idx + 1 }}</p>
+                  </div>
+                </div>
               </div>
             </el-tab-pane>
+
             <el-tab-pane label="规格参数" name="spec">
-              <dl class="spec-grid">
-                <div>
-                  <dt>商品编号</dt>
-                  <dd>FH-{{ product.id }}</dd>
-                </div>
-                <div>
-                  <dt>所属分类</dt>
-                  <dd>{{ categoryName }}</dd>
-                </div>
-                <div>
-                  <dt>当前库存</dt>
-                  <dd>{{ product.stock }} 件</dd>
-                </div>
-                <div>
-                  <dt>累计销量</dt>
-                  <dd>{{ product.sales }} 件</dd>
-                </div>
-                <div>
-                  <dt>上架状态</dt>
-                  <dd>{{ product.status === 'ON_SHELF' ? '在售' : '已下架' }}</dd>
-                </div>
-                <div>
-                  <dt>更新时间</dt>
-                  <dd>{{ formatDate(product.updatedAt || product.createdAt) }}</dd>
-                </div>
-              </dl>
+              <table class="spec-table">
+                <tbody>
+                  <tr>
+                    <th>商品编号</th>
+                    <td>FH-{{ product.id }}</td>
+                  </tr>
+                  <tr>
+                    <th>所属品类</th>
+                    <td>{{ categoryName }}</td>
+                  </tr>
+                  <tr>
+                    <th>累计销量</th>
+                    <td>{{ product.sales }} 件</td>
+                  </tr>
+                  <tr>
+                    <th>剩余库存</th>
+                    <td>{{ product.stock }} 件</td>
+                  </tr>
+                  <tr>
+                    <th>发货时效</th>
+                    <td>付款后 48 小时以内</td>
+                  </tr>
+                  <tr>
+                    <th>售后保障</th>
+                    <td>模拟支付大作业演示支持</td>
+                  </tr>
+                </tbody>
+              </table>
             </el-tab-pane>
-            <el-tab-pane label="配送与售后" name="service">
-              <div class="timeline-list">
-                <div v-for="item in flow" :key="item.title">
-                  <span>{{ item.step }}</span>
+
+            <el-tab-pane label="拼单保障" name="rule">
+              <div class="rule-block">
+                <h4>1. 什么是拼单？</h4>
+                <p>拼单是拼多多/淘宝首创的一种购买方式。用户通过分享链接邀请好友或直接在商品下参与已有用户的拼单，以更低的价格买到商品。</p>
+                <h4>2. 拼单失败了怎么办？</h4>
+                <p>在模拟演示中，凡是点击发起拼单或单独购买，都会成功。若您真的想体验真实扣减库存逻辑，建议前往购物车内勾选生成订单，并在订单管理中进行模拟支付。</p>
+              </div>
+            </el-tab-pane>
+
+            <el-tab-pane label="用户评价" name="reviews">
+              <div class="reviews-block">
+                <div class="reviews-summary">
                   <div>
-                    <strong>{{ item.title }}</strong>
-                    <p>{{ item.desc }}</p>
+                    <strong>{{ reviewSummary.averageRating || '0.0' }}</strong>
+                    <span>综合评分</span>
+                  </div>
+                  <el-rate :model-value="Number(reviewSummary.averageRating || 0)" disabled allow-half />
+                  <span class="muted">{{ reviewSummary.count || 0 }} 条真实评价</span>
+                </div>
+                <el-empty v-if="reviews.length === 0" description="暂无评价，确认收货后可以在订单页评价商品" />
+                <div v-else class="review-list">
+                  <div v-for="review in reviews" :key="review.id" class="review-card">
+                    <div class="review-head">
+                      <strong>{{ review.nickname }}</strong>
+                      <span>{{ formatDate(review.createdAt) }}</span>
+                    </div>
+                    <el-rate :model-value="review.rating" disabled size="small" />
+                    <p>{{ review.content }}</p>
                   </div>
                 </div>
               </div>
@@ -134,49 +253,59 @@
           </el-tabs>
         </div>
 
-        <aside class="detail-side">
-          <h2>购买提示</h2>
-          <p>登录后可加入购物车并生成订单，支付流程为课程演示用的模拟支付。</p>
-          <div class="side-actions">
-            <el-button type="primary" plain @click="router.push('/cart')">查看购物车</el-button>
-            <el-button plain @click="router.push('/orders')">我的订单</el-button>
+        <aside class="detail-sidebar">
+          <div class="sidebar-title">🔥 猜你喜欢</div>
+          <div class="sidebar-grid">
+            <div v-for="item in relatedProducts" :key="item.id" class="side-card" @click="goProduct(item.id)">
+              <img :src="item.imageUrl || fallbackImage" :alt="item.name" @error="onImageError" />
+              <div class="side-body">
+                <p class="side-name">{{ item.name }}</p>
+                <strong class="side-price">{{ formatPrice(item.price) }}</strong>
+              </div>
+            </div>
           </div>
         </aside>
       </section>
-
-      <section v-if="relatedProducts.length" class="related-section">
-        <div class="section-title">
-          <h2>同类推荐</h2>
-          <span>看看这些也不错</span>
-        </div>
-        <div class="related-grid">
-          <article v-for="item in relatedProducts" :key="item.id" class="related-card" @click="goProduct(item.id)">
-            <img :src="item.imageUrl || fallbackImage" :alt="item.name" @error="onImageError" />
-            <div>
-              <strong>{{ item.name }}</strong>
-              <p>{{ formatPrice(item.price) }}</p>
-            </div>
-          </article>
-        </div>
-      </section>
     </template>
+
+    <!-- 4. 拼单/购买属性选择抽屉 -->
+    <el-drawer
+      v-model="drawerVisible"
+      title="选择商品规格"
+      direction="btt"
+      size="360px"
+      custom-class="purchase-drawer"
+    >
+      <div v-if="product" class="drawer-inner-body">
+        <div class="drawer-header-prod">
+          <img :src="product.imageUrl || fallbackImage" class="drawer-prod-img" alt="prod" />
+          <div class="drawer-header-info">
+            <strong class="drawer-price">{{ formatPrice(drawerIsGroup ? product.price : Number(product.price) * 1.15) }}</strong>
+            <p class="drawer-stock">仅剩 {{ product.stock }} 件</p>
+            <p class="drawer-selection">已选：数量 × {{ quantity }}</p>
+          </div>
+        </div>
+
+        <div class="drawer-quantity-row">
+          <span>购买数量</span>
+          <el-input-number v-model="quantity" :min="1" :max="quantityMax" size="default" />
+        </div>
+
+        <div class="drawer-action-row">
+          <el-button type="primary" size="large" class="drawer-submit-btn" :loading="submitting" @click="handleDrawerConfirm">
+            确定
+          </el-button>
+        </div>
+      </div>
+    </el-drawer>
   </section>
 </template>
 
 <script setup lang="ts">
-import { computed, markRaw, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
-import {
-  ArrowLeft,
-  Check,
-  CollectionTag,
-  CreditCard,
-  Refresh,
-  ShoppingCart,
-  Star,
-  Van
-} from '@element-plus/icons-vue'
+import { ElMessage, ElNotification } from 'element-plus'
+import { ArrowLeft, ShoppingCart, Star, StarFilled } from '@element-plus/icons-vue'
 import { http } from '../api/http'
 import { useAuthStore } from '../stores/auth'
 import { useCartStore } from '../stores/cart'
@@ -201,6 +330,30 @@ interface Category {
   name: string
 }
 
+interface GroupDeal {
+  id: number
+  productId: number
+  productName: string
+  leaderNickname: string
+  requiredPeople: number
+  joinedPeople: number
+  remainingPeople: number
+  status: string
+  expireAt: string
+  joined: boolean
+  memberNicknames: string[]
+}
+
+interface ReviewView {
+  id: number
+  productId: number
+  orderId: number
+  rating: number
+  content: string
+  nickname: string
+  createdAt: string
+}
+
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
@@ -210,23 +363,60 @@ const product = ref<Product>()
 const categories = ref<Category[]>([])
 const relatedProducts = ref<Product[]>([])
 const quantity = ref(1)
-const activeTab = ref('detail')
+const activeTab = ref('desc')
 const loading = ref(false)
-const adding = ref(false)
-const buying = ref(false)
+const submitting = ref(false)
+const isFavorite = ref(false)
+const groupDeals = ref<GroupDeal[]>([])
+const reviews = ref<ReviewView[]>([])
+const reviewSummary = ref({ productId: 0, count: 0, averageRating: 0 })
+const joiningGroupId = ref<number>()
+const coupons = ref<any[]>([])
 
-const services = [
-  { icon: markRaw(Van), title: '快速配送', desc: '下单后尽快安排发货' },
-  { icon: markRaw(CreditCard), title: '模拟支付', desc: '完整订单演示闭环' },
-  { icon: markRaw(Refresh), title: '库存同步', desc: '下单后自动扣减库存' },
-  { icon: markRaw(Star), title: '精选好物', desc: '适合商城系统演示' }
-]
+// 拼单参数选择抽屉
+const drawerVisible = ref(false)
+const drawerIsGroup = ref(true)
 
-const flow = [
-  { step: '01', title: '加入购物车', desc: '选择数量后加入购物车，购物车会实时计算商品小计和合计金额。' },
-  { step: '02', title: '提交订单', desc: '订单由当前用户购物车生成，系统会校验库存并写入订单明细。' },
-  { step: '03', title: '完成支付', desc: '点击支付后订单状态从待支付变为已支付，便于展示完整交易流程。' }
-]
+// 主图轮播图 + 宝贝详情细节大图集列表
+const detailImages = computed(() => {
+  if (!product.value) return []
+  // 模拟几张 Unsplash 大图充当宝贝多张细节图
+  const mainImg = product.value.imageUrl || fallbackImage
+  const baseImgs = [
+    'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=800', // 鞋子/红色系
+    'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=800', // 质感白色
+    'https://images.unsplash.com/photo-1572635196237-14b3f281503f?w=800', // 眼镜黄底
+    'https://images.unsplash.com/photo-1560343090-f0409e92791a?w=800'  // 棕色皮鞋
+  ]
+  // 用商品的 categoryId 产生一致的图片，显得不凌乱
+  const offset = (product.value.id || 0) % baseImgs.length
+  return [
+    mainImg,
+    baseImgs[offset],
+    baseImgs[(offset + 1) % baseImgs.length],
+    baseImgs[(offset + 2) % baseImgs.length]
+  ]
+})
+
+// 秒杀特卖倒计时
+const countdown = ref({ h: '02', m: '45', s: '00' })
+let mainTimer: any = null
+
+function updateCountdown() {
+  const now = new Date()
+  const target = new Date()
+  target.setHours(now.getHours() + 2, 45, 0, 0)
+  const diff = target.getTime() - now.getTime()
+  if (diff <= 0) return
+  const h = Math.floor(diff / (1000 * 60 * 60))
+  const m = Math.floor((diff / (1000 * 60)) % 60)
+  const s = Math.floor((diff / 1000) % 60)
+  countdown.value = {
+    h: h.toString().padStart(2, '0'),
+    m: m.toString().padStart(2, '0'),
+    s: s.toString().padStart(2, '0')
+  }
+}
 
 const categoryName = computed(() => {
   return categories.value.find((item) => item.id === product.value?.categoryId)?.name || '精选商品'
@@ -234,27 +424,23 @@ const categoryName = computed(() => {
 
 const quantityMax = computed(() => Math.max(1, Math.min(product.value?.stock || 1, 99)))
 const isSoldOut = computed(() => !product.value || product.value.stock <= 0)
-const stockText = computed(() => (isSoldOut.value ? '暂时缺货' : product.value!.stock <= 5 ? '库存紧张' : '现货在售'))
-const stockTagType = computed(() => (isSoldOut.value ? 'danger' : product.value!.stock <= 5 ? 'warning' : 'success'))
+const stockText = computed(() => (isSoldOut.value ? '暂时缺货' : product.value!.stock <= 5 ? '抢购紧张' : '百亿补贴现货'))
+const stockTagType = computed(() => (isSoldOut.value ? 'danger' : product.value!.stock <= 5 ? 'warning' : 'danger'))
 
 const features = computed(() => {
   const name = product.value?.name || '商品'
-  const category = categoryName.value
+  const cat = categoryName.value
   return [
-    `${category}分类精选，适合快速浏览、加购、下单的演示场景。`,
-    `当前库存 ${product.value?.stock || 0} 件，销量 ${product.value?.sales || 0} 件，便于展示库存与销量联动。`,
-    `${name}支持购物车数量调整，下单后自动同步订单与商品数据。`
+    `【品类优选】${cat}分类精品大促，支持全场免运费包邮送达。`,
+    `【智能库存】当前可售库存 ${product.value?.stock || 0} 件，累计已抢购 ${product.value?.sales || 0} 件。`,
+    `【退货保障】已赠送退货包运费险，售后退款最快 1 秒钟到账。`,
+    `【拼单特惠】支持多人参与，发起拼单或单独购买，展示完整交易闭环。`
   ]
 })
 
-function formatPrice(value: Product['price']) {
+function formatPrice(value: Product['price'] | number) {
   const amount = Number(value || 0)
   return `￥${amount.toFixed(2)}`
-}
-
-function formatDate(value?: string) {
-  if (!value) return '暂无'
-  return value.replace('T', ' ').slice(0, 16)
 }
 
 function requireLogin() {
@@ -263,26 +449,90 @@ function requireLogin() {
   return false
 }
 
-async function addCart() {
+// 收藏交互
+async function handleToggleFavorite() {
   if (!product.value || !requireLogin()) return
-  adding.value = true
+  if (isFavorite.value) {
+    await http.delete(`/favorites/${product.value.id}`)
+    isFavorite.value = false
+  } else {
+    await http.post(`/favorites/${product.value.id}`)
+    isFavorite.value = true
+  }
+  ElMessage({
+    message: isFavorite.value ? '💖 已成功加入我的收藏夹' : '💔 已取消收藏',
+    type: isFavorite.value ? 'success' : 'info'
+  })
+}
+
+// 打开购买/加购属性选择抽屉
+function openPurchaseDrawer(isGroup: boolean) {
+  if (!requireLogin()) return
+  drawerIsGroup.value = isGroup
+  quantity.value = 1
+  drawerVisible.value = true
+}
+
+async function createGroupDeal() {
+  if (!requireLogin()) return
+  if (!product.value) return
+  const group = await http.post<any, GroupDeal>(`/groups/products/${product.value.id}`)
+  await cart.add(product.value.id, 1)
+  await loadGroupDeals(product.value.id)
+  ElNotification({
+    title: '开团成功',
+    message: `你已成为团长，还差 ${group.remainingPeople} 人成团。商品已加入购物车，可继续结算。`,
+    type: 'success',
+    duration: 4500,
+    position: 'bottom-right'
+  })
+}
+
+async function joinGroupDeal(group: GroupDeal) {
+  if (!requireLogin()) return
+  if (!product.value || joiningGroupId.value) return
+  joiningGroupId.value = group.id
   try {
-    await cart.add(product.value.id, quantity.value)
-    ElMessage.success('已加入购物车')
+    const updated = await http.post<any, GroupDeal>(`/groups/${group.id}/join`)
+    await cart.add(product.value.id, 1)
+    await loadGroupDeals(product.value.id)
+    ElNotification({
+      title: updated.status === 'SUCCESS' ? '拼单成功，已成团' : '参与拼单成功',
+      message: updated.status === 'SUCCESS'
+        ? `你参与的 ${updated.leaderNickname} 团已满 ${updated.requiredPeople} 人，商品已加入购物车。`
+        : `已加入 ${updated.leaderNickname} 的团，还差 ${updated.remainingPeople} 人成团。`,
+      type: 'success',
+      duration: 5000,
+      position: 'bottom-right'
+    })
   } finally {
-    adding.value = false
+    joiningGroupId.value = undefined
   }
 }
 
-async function buyNow() {
-  if (!product.value || !requireLogin()) return
-  buying.value = true
+// 抽屉确认提交
+async function handleDrawerConfirm() {
+  if (!product.value) return
+  submitting.value = true
   try {
     await cart.add(product.value.id, quantity.value)
-    ElMessage.success('已加入购物车，请确认订单')
-    router.push('/cart')
+    drawerVisible.value = false
+    
+    // 渲染拼多多拼单成功的弹窗
+    const title = drawerIsGroup.value ? '🎉 拼单成功 / 加购成功' : '🛒 单人购买 / 加购成功'
+    const desc = drawerIsGroup.value 
+      ? `恭喜！您已成功参与拼单拼得 【${product.value.name}】 × ${quantity.value}件！已加入购物车，快去购物车结算吧。`
+      : `您已将 【${product.value.name}】 × ${quantity.value}件 成功加入购物车，可随时下单。`
+      
+    ElNotification({
+      title: title,
+      message: desc,
+      type: 'success',
+      duration: 5000,
+      position: 'bottom-right'
+    })
   } finally {
-    buying.value = false
+    submitting.value = false
   }
 }
 
@@ -291,6 +541,41 @@ async function loadRelated(current: Product) {
     params: { categoryId: current.categoryId, size: 5 }
   })
   relatedProducts.value = data.records.filter((item) => item.id !== current.id).slice(0, 4)
+}
+
+async function loadGroupDeals(productId: number) {
+  groupDeals.value = await http.get<any, GroupDeal[]>(`/groups/products/${productId}`)
+}
+
+async function loadReviews(productId: number) {
+  const data = await http.get<any, { summary: any; reviews: ReviewView[] }>(`/reviews/products/${productId}`)
+  reviews.value = data.reviews
+  reviewSummary.value = data.summary
+}
+
+async function loadCoupons() {
+  coupons.value = await http.get('/coupons')
+}
+
+async function claimFirstCoupon() {
+  if (!requireLogin()) return
+  const coupon = coupons.value.find((item) => !item.claimed)
+  if (!coupon) {
+    ElMessage.info('当前可领优惠券都已经领取过了')
+    return
+  }
+  await http.post(`/coupons/${coupon.id}/claim`)
+  ElMessage.success('优惠券领取成功，下单时可抵扣')
+  await loadCoupons()
+}
+
+async function loadFavoriteState(productId: number) {
+  if (!auth.isLogin) {
+    isFavorite.value = false
+    return
+  }
+  const data = await http.get<any, { favorite: boolean }>(`/favorites/${productId}`)
+  isFavorite.value = data.favorite
 }
 
 async function loadDetail() {
@@ -303,8 +588,14 @@ async function loadDetail() {
     categories.value = categoryData
     product.value = detailData
     quantity.value = 1
-    activeTab.value = 'detail'
-    await loadRelated(detailData)
+    
+    await Promise.all([
+      loadRelated(detailData),
+      loadGroupDeals(detailData.id),
+      loadReviews(detailData.id),
+      loadFavoriteState(detailData.id),
+      loadCoupons()
+    ])
   } finally {
     loading.value = false
   }
@@ -314,455 +605,561 @@ function goProduct(id: number) {
   router.push(`/products/${id}`)
 }
 
-onMounted(loadDetail)
+function formatGroupRemain(expireAt: string) {
+  const diff = new Date(expireAt).getTime() - Date.now()
+  if (diff <= 0) return '已结束'
+  const h = Math.floor(diff / (1000 * 60 * 60))
+  const m = Math.floor((diff / (1000 * 60)) % 60)
+  const s = Math.floor((diff / 1000) % 60)
+  return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`
+}
+
+function formatDate(value?: string) {
+  if (!value) return '刚刚'
+  return value.replace('T', ' ').slice(0, 16)
+}
+
+onMounted(() => {
+  loadDetail()
+  updateCountdown()
+  mainTimer = setInterval(updateCountdown, 1000)
+})
+
+onUnmounted(() => {
+  if (mainTimer) clearInterval(mainTimer)
+})
+
 watch(() => route.params.id, loadDetail)
 </script>
 
 <style scoped>
-.detail-page {
+.detail-page-container {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 24px;
 }
 
 .detail-back {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-}
-
-.detail-hero,
-.detail-content,
-.related-section {
   background: #ffffff;
-  border: 1px solid #e6ebf2;
-  border-radius: 8px;
+  padding: 12px 20px;
+  border-radius: var(--pdd-radius-sm);
+  box-shadow: var(--pdd-card-shadow);
 }
 
-.detail-hero {
+.detail-hero-box {
   display: grid;
-  grid-template-columns: minmax(280px, 480px) 1fr;
-  gap: 30px;
-  padding: 24px;
-}
-
-.detail-gallery {
-  min-width: 0;
-}
-
-.detail-image {
-  border-radius: 8px;
-  border: 1px solid #edf1f6;
-}
-
-.gallery-strip {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  margin-top: 14px;
-}
-
-.gallery-thumb {
-  width: 76px;
-  height: 58px;
-  padding: 0;
-  overflow: hidden;
-  cursor: pointer;
+  grid-template-columns: minmax(320px, 420px) 1fr;
+  gap: 32px;
   background: #ffffff;
-  border: 2px solid #1167b1;
-  border-radius: 8px;
+  padding: 28px;
+  border-radius: var(--pdd-radius);
+  box-shadow: var(--pdd-card-shadow);
 }
 
-.gallery-thumb img {
+/* 左侧正方形主图区域 */
+.detail-gallery-area {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.gallery-carousel {
+  border-radius: var(--pdd-radius-sm);
+  overflow: hidden;
+  border: 1px solid rgba(0,0,0,0.03);
+}
+
+.carousel-img {
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
 
-.gallery-note {
-  display: inline-flex;
+.gallery-bottom-strip {
+  display: flex;
+  justify-content: space-between;
   align-items: center;
-  gap: 6px;
-  color: #56657a;
-  font-size: 14px;
 }
 
-.detail-summary {
-  min-width: 0;
-}
-
-.summary-heading {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 14px;
-}
-
-.detail-summary h1 {
-  margin: 0;
-  color: #172033;
-  font-size: 30px;
-  line-height: 1.25;
-}
-
-.summary-desc {
-  margin: 14px 0 18px;
-  color: #56657a;
-  line-height: 1.8;
-}
-
-.price-panel {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 12px;
-  padding: 16px;
-  background: #fff6f4;
-  border-radius: 8px;
-}
-
-.price-label {
-  color: #8a4d43;
+.cat-badge {
   font-weight: 700;
+  border-radius: 20px;
 }
 
-.detail-price {
-  color: #d04437;
-  font-size: 32px;
-}
-
-.price-extra {
-  color: #718096;
-}
-
-.service-list {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  margin: 18px 0;
-}
-
-.service-item {
-  display: flex;
-  gap: 10px;
-  padding: 12px;
-  background: #f7f9fc;
-  border-radius: 8px;
-}
-
-.service-item .el-icon {
-  flex: 0 0 auto;
-  margin-top: 3px;
-  color: #1167b1;
-  font-size: 18px;
-}
-
-.service-item strong,
-.service-item span {
-  display: block;
-}
-
-.service-item strong {
-  color: #243042;
-  font-size: 14px;
-}
-
-.service-item span {
-  margin-top: 4px;
-  color: #718096;
+.view-count {
   font-size: 13px;
+  color: #a0aec0;
+  font-weight: 500;
 }
 
-.purchase-bar {
+/* 右侧商品核心数据与秒杀信息 */
+.detail-summary-area {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-  padding-top: 4px;
-}
-
-.purchase-label {
-  color: #56657a;
-  font-weight: 700;
-}
-
-.summary-metrics {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  margin-top: 18px;
-  padding-top: 18px;
-  border-top: 1px solid #edf1f6;
-}
-
-.summary-metrics span,
-.summary-metrics strong {
-  display: block;
-}
-
-.summary-metrics span {
-  color: #718096;
-  font-size: 13px;
-}
-
-.summary-metrics strong {
-  margin-top: 4px;
-  color: #243042;
-}
-
-.detail-content {
-  display: grid;
-  grid-template-columns: 1fr 280px;
-  gap: 24px;
-  padding: 22px 24px;
-}
-
-.detail-tabs :deep(.el-tabs__header) {
-  margin-bottom: 18px;
-}
-
-.copy-block h2,
-.detail-side h2,
-.section-title h2 {
-  margin: 0;
-  color: #172033;
-  font-size: 20px;
-}
-
-.copy-block p,
-.detail-side p {
-  color: #56657a;
-  line-height: 1.8;
-}
-
-.feature-list {
-  display: grid;
-  gap: 12px;
-  padding: 0;
-  margin: 18px 0 0;
-  list-style: none;
-}
-
-.feature-list li {
-  display: flex;
-  gap: 10px;
-  color: #243042;
-  line-height: 1.7;
-}
-
-.feature-list .el-icon {
-  flex: 0 0 auto;
-  margin-top: 4px;
-  color: #27a05e;
-}
-
-.spec-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0;
-  margin: 0;
-  border: 1px solid #edf1f6;
-  border-radius: 8px;
+  flex-direction: column;
+  border-radius: var(--pdd-radius);
   overflow: hidden;
+  border: 1px solid rgba(224, 46, 36, 0.08);
 }
 
-.spec-grid div {
-  display: grid;
-  grid-template-columns: 110px 1fr;
-  min-height: 46px;
-  border-bottom: 1px solid #edf1f6;
+.summary-body {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
 }
 
-.spec-grid div:nth-last-child(-n + 2) {
-  border-bottom: 0;
+.prod-title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 850;
+  color: #1a202c;
+  line-height: 1.35;
 }
 
-.spec-grid dt,
-.spec-grid dd {
+.prod-desc {
+  margin: 0;
+  color: #718096;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* 增强秒杀价格面板 */
+.price-panel-enhanced {
+  background: #fff5f5;
+  border: 1px dashed rgba(224, 46, 36, 0.15);
+  border-radius: 8px;
+  padding: 16px 20px;
+}
+
+.price-main-row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.price-type-tag {
+  background: var(--pdd-red);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.price-large {
+  color: var(--pdd-red);
+  font-size: 32px;
+  font-weight: 900;
+}
+
+.price-original {
+  color: #a0aec0;
+  text-decoration: line-through;
+  font-size: 13px;
+}
+
+.price-meta-row {
   display: flex;
   align-items: center;
-  margin: 0;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.coupon-strip-detail {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #fff8f7;
+  border: 1px solid rgba(224, 46, 36, 0.08);
+  border-radius: 8px;
   padding: 10px 12px;
 }
 
-.spec-grid dt {
-  color: #718096;
-  background: #f7f9fc;
+.coupon-strip-label {
+  color: var(--pdd-red);
+  font-size: 13px;
+  font-weight: 900;
 }
 
-.spec-grid dd {
-  color: #243042;
-}
-
-.timeline-list {
-  display: grid;
-  gap: 16px;
-}
-
-.timeline-list > div {
+.coupon-strip-list {
   display: flex;
-  gap: 14px;
+  gap: 8px;
+  flex: 1;
+  overflow: hidden;
 }
 
-.timeline-list span {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  color: #1167b1;
-  font-weight: 800;
-  background: #e7f1fb;
-  border-radius: 50%;
+.coupon-pill {
+  border: 1px solid var(--pdd-red);
+  color: var(--pdd-red);
+  background: #ffffff;
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-size: 12px;
+  white-space: nowrap;
 }
 
-.timeline-list strong {
-  color: #243042;
+.stock-num {
+  font-size: 13px;
+  color: #718096;
+  font-weight: 500;
 }
 
-.timeline-list p {
-  margin: 6px 0 0;
-  color: #56657a;
-  line-height: 1.7;
-}
-
-.detail-side {
-  padding-left: 24px;
-  border-left: 1px solid #edf1f6;
-}
-
-.side-actions {
+/* 正在拼单区域 */
+.group-buy-section {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  margin-top: 16px;
 }
 
-.side-actions .el-button {
-  width: 100%;
-  margin-left: 0;
-}
-
-.related-section {
-  padding: 22px 24px 24px;
-}
-
-.section-title {
+.section-title-sm {
+  font-size: 13px;
+  font-weight: 700;
+  color: #4a5568;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 16px;
 }
 
-.section-title span {
+.group-buy-action-area {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.user-nickname {
+  font-size: 13px;
+  font-weight: 700;
+  color: #4a5568;
+}
+
+.time-remain {
+  font-size: 11px !important;
+  color: #a0aec0;
+}
+
+.go-group-btn {
+  background: linear-gradient(135deg, var(--pdd-red) 0%, var(--pdd-orange) 100%);
+  border: none;
+  font-weight: 800;
+  box-shadow: 0 2px 6px rgba(224, 46, 36, 0.2);
+}
+
+/* 服务承诺 */
+.service-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  background: #f7fafc;
+  padding: 10px 16px;
+  border-radius: 6px;
+}
+
+.service-dot {
+  font-size: 12px;
+  color: #718096;
+  font-weight: 700;
+}
+
+/* 图文详情区两栏布局 */
+.detail-bottom-section {
+  display: grid;
+  grid-template-columns: 1fr 280px;
+  gap: 24px;
+}
+
+.highlight-list {
+  list-style: none;
+  padding: 0;
+  margin: 16px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.highlight-list li {
+  font-size: 14px;
+  color: #4a5568;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.highlight-list li .dot {
+  color: var(--pdd-red);
+  font-weight: 900;
+}
+
+/* 图文列表 */
+.detail-graphic-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.graphic-img-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: #fafbfc;
+  border-radius: var(--pdd-radius-sm);
+  overflow: hidden;
+  border: 1px solid rgba(0,0,0,0.02);
+}
+
+.graphic-img {
+  width: 100%;
+  max-width: 600px;
+  object-fit: cover;
+  display: block;
+}
+
+.img-caption {
+  font-size: 12px;
+  color: #a0aec0;
+  margin: 10px 0;
+}
+
+.spec-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 16px 0;
+}
+
+.spec-table th,
+.spec-table td {
+  border: 1px solid #edf2f7;
+  padding: 12px 16px;
+  font-size: 14px;
+}
+
+.spec-table th {
+  background: #f7fafc;
+  color: #4a5568;
+  width: 150px;
+  text-align: left;
+}
+
+.spec-table td {
+  color: #2d3748;
+}
+
+.rule-block {
+  padding: 10px;
+}
+
+.rule-block h4 {
+  margin: 16px 0 8px;
+  color: var(--pdd-red);
+}
+
+.rule-block p {
+  font-size: 13px;
+  color: #718096;
+  line-height: 1.6;
+}
+
+.reviews-block {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.reviews-summary {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: #fff8f7;
+  border: 1px solid rgba(224, 46, 36, 0.08);
+  border-radius: var(--pdd-radius-sm);
+  padding: 16px;
+}
+
+.reviews-summary strong {
+  color: var(--pdd-red);
+  font-size: 28px;
+  font-weight: 900;
+  margin-right: 6px;
+}
+
+.reviews-summary span {
+  font-size: 13px;
   color: #718096;
 }
 
-.related-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+.review-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.review-card {
+  border-bottom: 1px solid #edf2f7;
+  padding: 12px 0 16px;
+}
+
+.review-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.review-head strong {
+  color: #2d3748;
+  font-size: 14px;
+}
+
+.review-head span {
+  color: #a0aec0;
+  font-size: 12px;
+}
+
+.review-card p {
+  margin: 8px 0 0;
+  color: #4a5568;
+  line-height: 1.7;
+  font-size: 14px;
+}
+
+/* 侧边栏猜你喜欢 */
+.detail-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sidebar-title {
+  font-size: 16px;
+  font-weight: 800;
+  color: #1a202c;
+  padding-left: 10px;
+  border-left: 4px solid var(--pdd-red);
+}
+
+.sidebar-grid {
+  display: flex;
+  flex-direction: column;
   gap: 14px;
 }
 
-.related-card {
-  overflow: hidden;
-  cursor: pointer;
+.side-card {
   background: #ffffff;
-  border: 1px solid #e6ebf2;
-  border-radius: 8px;
-  transition: border-color 0.2s ease, transform 0.2s ease;
+  border-radius: var(--pdd-radius-sm);
+  overflow: hidden;
+  box-shadow: var(--pdd-card-shadow);
+  border: 1px solid rgba(0,0,0,0.02);
+  cursor: pointer;
+  transition: transform 0.2s ease;
 }
 
-.related-card:hover {
-  border-color: #1167b1;
+.side-card:hover {
   transform: translateY(-2px);
 }
 
-.related-card img {
-  display: block;
+.side-card img {
   width: 100%;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 1.2 / 1;
   object-fit: cover;
-  background: #e9eef5;
+  background: #f7fafc;
 }
 
-.related-card div {
-  padding: 12px;
+.side-body {
+  padding: 10px 12px;
 }
 
-.related-card strong {
-  display: block;
-  min-height: 42px;
-  color: #243042;
+.side-name {
+  font-size: 13px;
+  margin: 0 0 6px;
+  font-weight: 600;
+  color: #2d3748;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.related-card p {
-  margin: 8px 0 0;
-  color: #d04437;
+.side-price {
+  color: var(--pdd-red);
+  font-size: 14px;
   font-weight: 800;
 }
 
-@media (max-width: 900px) {
-  .detail-hero,
-  .detail-content {
-    grid-template-columns: 1fr;
-  }
-
-  .detail-side {
-    padding-left: 0;
-    border-left: 0;
-    border-top: 1px solid #edf1f6;
-    padding-top: 20px;
-  }
-
-  .related-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+/* 抽屉弹出层样式 */
+.drawer-inner-body {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
 }
 
-@media (max-width: 640px) {
-  .detail-back,
-  .section-title {
-    align-items: flex-start;
-    flex-direction: column;
-  }
+.drawer-header-prod {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
 
-  .detail-hero,
-  .detail-content,
-  .related-section {
-    padding: 16px;
-  }
+.drawer-prod-img {
+  width: 90px;
+  height: 90px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid rgba(0,0,0,0.05);
+}
 
-  .detail-summary h1 {
-    font-size: 24px;
-  }
+.drawer-header-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
 
-  .detail-price {
-    font-size: 28px;
-  }
+.drawer-price {
+  color: var(--pdd-red);
+  font-size: 24px;
+  font-weight: 900;
+}
 
-  .service-list,
-  .summary-metrics,
-  .spec-grid,
-  .related-grid {
+.drawer-stock {
+  font-size: 13px;
+  color: #a0aec0;
+  margin: 0;
+}
+
+.drawer-selection {
+  font-size: 13px;
+  color: #4a5568;
+  margin: 0;
+  font-weight: 700;
+}
+
+.drawer-quantity-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 15px;
+  font-weight: 700;
+  color: #2d3748;
+}
+
+.drawer-submit-btn {
+  width: 100%;
+  height: 48px;
+  border-radius: 24px;
+  font-weight: 800;
+  font-size: 16px;
+  background: linear-gradient(135deg, var(--pdd-red) 0%, var(--pdd-orange) 100%);
+  border: none;
+  box-shadow: 0 4px 12px rgba(224, 46, 36, 0.3);
+}
+
+@media (max-width: 900px) {
+  .detail-hero-box {
     grid-template-columns: 1fr;
   }
-
-  .spec-grid div,
-  .spec-grid div:nth-last-child(-n + 2) {
-    border-bottom: 1px solid #edf1f6;
-  }
-
-  .spec-grid div:last-child {
-    border-bottom: 0;
-  }
-
-  .purchase-bar .el-button {
-    width: 100%;
-    margin-left: 0;
+  .detail-bottom-section {
+    grid-template-columns: 1fr;
   }
 }
 </style>

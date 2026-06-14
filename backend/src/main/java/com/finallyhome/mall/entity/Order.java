@@ -13,7 +13,20 @@ public class Order {
     public String orderNo;
     public Long userId;
     public BigDecimal totalAmount;
+    public BigDecimal discountAmount;
+    public BigDecimal payAmount;
     public String status;
     public LocalDateTime createdAt;
     public LocalDateTime paidAt;
+    public LocalDateTime shippedAt;
+    public LocalDateTime completedAt;
+    public String logisticsNo;
+    public String refundType;
+    public String refundReason;
+    public String refundRemark;
+    public String refundRejectReason;
+    public LocalDateTime refundAt;
+    public String receiverName;
+    public String receiverPhone;
+    public String receiverAddress;
 }
